@@ -544,13 +544,17 @@ such alists."
   (setq org-log-into-drawer t))
 
 ;; refile
-(setq org-refile-targets
-      '(("~/sync/org/archive.org" :maxlevel . 2)
-        ("~/sync/org/todo.org" :maxlevel . 2)
-	    ("~/sync/docs/uni/uni.org" :level . 2)))
+(setq org-refile-targets '((org-agenda-files :maxlevel . 3))
+      org-refile-use-outline-path 'file
+      org-outline-path-complete-in-steps nil
+      org-refile-allow-creating-parent-nodes 'confirm)
 
-;; Save Org buffers after refiling!
-(advice-add 'org-refile :after 'org-save-all-org-buffers)
+;; archive: .org_archive files are skipped by the agenda automatically
+(setq org-archive-location "~/sync/org/archive.org_archive::* From %s")
+
+;; Save Org buffers after refiling/archiving (agenda saves: see Org Agenda)
+(dolist (fn '(org-refile org-archive-subtree))
+  (advice-add fn :after (lambda (&rest _) (org-save-all-org-buffers))))
 
 ;; redisplay images after saving
 (add-hook 'org-mode-hook
@@ -584,6 +588,7 @@ such alists."
   "od" '(org-todo :which-key "cycle through TODO states")
   "ot" '(org-set-tags-command :which-key "insert a tag on a headline")
   "or" '(org-refile :which-key "move an org heading to a diff file")
+  "oA" '(org-archive-subtree :which-key "archive heading to archive.org_archive")
   "ois" '(org-schedule :which-key "insert a scheduled tag on a TODO"))
 
 (setq org-capture-templates
@@ -657,11 +662,17 @@ such alists."
 ;; olivetti mode for agenda
 (add-hook 'org-agenda-mode-hook 'olivetti-mode)
 
+;; save after any agenda action that changes things, plus on idle
+(dolist (fn '(org-agenda-todo org-agenda-priority org-agenda-set-tags
+                              org-agenda-schedule org-agenda-deadline org-agenda-refile
+                              org-agenda-archive))
+  (advice-add fn :after (lambda (&rest _) (org-save-all-org-buffers))))
+(run-with-idle-timer 15 t #'org-save-all-org-buffers)
 ;; Agenda View "d"
 (defun gawmk/org-skip-subtree-if-priority (priority)
   "Skip an agenda subtree if it has a priority of PRIORITY.
 
-PRIORITY may be one of the characters ?A, ?B, or ?C."
+  PRIORITY may be one of the characters ?A, ?B, or ?C."
   (let ((subtree-end (save-excursion (org-end-of-subtree t)))
         (pri-value (* 1000 (- org-lowest-priority priority)))
         (pri-current (org-get-priority (thing-at-point 'line t))))
