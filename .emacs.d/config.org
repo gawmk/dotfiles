@@ -51,6 +51,10 @@
 
 * Packages
 #+begin_src emacs-lisp
+  ;;; init.el --- personal config  -*- lexical-binding: t -*-
+#+end_src
+
+#+begin_src emacs-lisp
   (require 'package)
   (setq package-archives '(("melpa" . "https://melpa.org/packages/")
                            ("org"   . "https://orgmode.org/elpa/")
@@ -849,11 +853,18 @@ used for =ESC ESC ESC= and =C-c=.
 
   ;; agenda keybinds
 
+  ;; quick access to area files
+  (defun gawmk/org-open (file)
+    (lambda () (interactive)
+      (find-file (expand-file-name file "~/sync/org/"))))
+
   (gawmk/leader-key
-    "ou" '((lambda ()
-             (interactive)
-             (find-file (expand-file-name "~/sync/org/uni.org")))
-           :which-key "open uni org file"))
+    "of"  '(:ignore t :which-key "org files")
+    "ofi" `(,(gawmk/org-open "inbox.org")    :which-key "inbox")
+    "ofl" `(,(gawmk/org-open "life.org")     :which-key "life")
+    "ofw" `(,(gawmk/org-open "work.org")     :which-key "work")
+    "ofu" `(,(gawmk/org-open "uni.org")      :which-key "uni")
+    "ofp" `(,(gawmk/org-open "projects.org") :which-key "projects"))
 
   (with-eval-after-load 'org-agenda
     (evil-set-initial-state 'org-agenda-mode 'normal)
@@ -863,7 +874,6 @@ used for =ESC ESC ESC= and =C-c=.
       "TAB"   #'org-agenda-goto
 
       "q"   #'org-agenda-quit
-      "m"   #'org-tags-view
       "r"   #'org-agenda-refile
       "C-r" #'org-agenda-redo
       "S"   #'org-save-all-org-buffers
