@@ -711,11 +711,13 @@ used for =ESC ESC ESC= and =C-c=.
   ;; Drag-and-drop to `dired'
   (add-hook 'dired-mode-hook 'org-download-enable)
 
-  (use-package org-tidy
-    :hook
-    (org-mode . org-tidy-mode)
-    :config
-    (setq org-tidy-protect-overlay nil))
+  ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+  ;; (use-package org-tidy                  ;;
+  ;;   :hook                                ;;
+  ;;   (org-mode . org-tidy-mode)           ;;
+  ;;   :config                              ;;
+  ;;   (setq org-tidy-protect-overlay nil)) ;;
+  ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
   (gawmk/leader-key
     "oa" '(org-agenda :which-key "org agenda")
