@@ -761,7 +761,7 @@ used for =ESC ESC ESC= and =C-c=.
 
   ;; TODO states
   (setq org-todo-keywords
-        '((sequence "TODO(t!)" "NEXT(n!)" "WAITING(w!)" "IN-PROGRESS(i!)" "|" "DONE(d!)" "CANC(c!)")))
+        '((sequence "TODO(t!)" "NEXT(n!)" "WAITING(w!)" "IN-PROGRESS(i!)" "PROJ(p!)" "|" "DONE(d!)" "CANC(c!)")))
 
   ;; auto insert mode when capturing
   (add-hook 'org-capture-mode-hook 'evil-insert-state)
@@ -772,12 +772,25 @@ used for =ESC ESC ESC= and =C-c=.
         '(("TODO"        . (:foreground "#d65d0e" :weight bold))
           ("WAITING"     . (:foreground "#d4679c" :weight bold))
           ("IN-PROGRESS" . (:foreground "#eebd35" :weight bold))
+          ("PROJ" . (:foreground "#eebd35" :weight bold))
           ("DONE"        . (:foreground "#689d6a" :weight bold))))
 
   (setq org-priority-faces
         '((?A . (:foreground "Grey"))
-          (?B . (:foreground "Grey"))
           (?C . (:foreground "Grey"))))
+
+  ;; only A (high) and C (low) are used; B is the implicit default for
+  ;; unprioritized items and is never written into a heading.
+  ;; Cycling: none -up-> A, none -down-> C, A <-> C, past either end removes.
+  (setq org-priority-start-cycle-with-default nil)
+
+  (defun gawmk/org-priority-skip-default (orig action &rest args)
+    "Call ORIG with ACTION; when cycling lands on the default priority, step again."
+    (apply orig action args)
+    (when (and (memq action '(up down))
+               (eq (nth 3 (org-heading-components)) org-priority-default))
+      (apply orig action args)))
+  (advice-add 'org-priority :around #'gawmk/org-priority-skip-default)
 
   ;; DONE todo strikethrough
   (defun gawmk/modify-org-done-face ()
@@ -815,7 +828,7 @@ used for =ESC ESC ESC= and =C-c=.
   (defun gawmk/org-skip-subtree-if-priority (priority)
     "Skip an agenda subtree if it has a priority of PRIORITY.
 
-    PRIORITY may be one of the characters ?A, ?B, or ?C."
+    PRIORITY may be one of the characters ?A or ?C."
     (let ((subtree-end (save-excursion (org-end-of-subtree t)))
           (pri-value (* 1000 (- org-lowest-priority priority)))
           (pri-current (org-get-priority (thing-at-point 'line t))))
@@ -836,7 +849,7 @@ used for =ESC ESC ESC= and =C-c=.
             ;; View 7 days in the calendar view
             (agenda "" ((org-agenda-span 7)))
 
-            ;; Display items with priority B (really it is view all items minus A & C)
+            ;; Display items without a priority (everything minus A & C)
             (alltodo ""
                      ((org-agenda-skip-function '(or (gawmk/org-skip-subtree-if-priority ?A)
                                                      (gawmk/org-skip-subtree-if-priority ?C)
