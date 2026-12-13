@@ -958,6 +958,34 @@ point (org file or agenda), the time lands in the normal =LOGBOOK=.
           org-pomodoro-keep-killed-pomodoro-time t
           org-pomodoro-audio-player "paplay"))
 
+  (defun gawmk/ntfy-url ()
+    (let ((topic (getenv "NTFY_TOPIC")))
+      (unless topic (user-error "NTFY_TOPIC is not set"))
+      (concat "https://ntfy.sh/" topic)))
+
+  (defun gawmk/ntfy-send (title message)
+    "Send MESSAGE with TITLE to `gawmk/ntfy-url' with an async curl process."
+    (make-process
+     :name "ntfy"
+     :buffer nil
+     :noquery t
+     :command (list "curl" "-s"
+                    "-H" (concat "Title: " title)
+                    "-H" "Tags: tomato"
+                    "-d" message
+                    gawmk/ntfy-url)))
+
+  (add-hook 'org-pomodoro-finished-hook
+            (lambda () (gawmk/ntfy-send "Pomodoro" "Pomodoro finished. Take a break.")))
+
+  (add-hook 'org-pomodoro-break-finished-hook
+            (lambda () (gawmk/ntfy-send "Pomodoro" "Break finished. Start work.")))
+
+  ;; Only if you set org-pomodoro-manual-break to t:
+  (add-hook 'org-pomodoro-overtime-hook
+            (lambda () (gawmk/ntfy-send "Pomodoro" "Pomodoro time is up (overtime).")))
+
+
   ;; org-pomodoro notifies through `alert': send them to the desktop
   (use-package alert
     :config
