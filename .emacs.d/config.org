@@ -29,6 +29,7 @@
 - [[Org]]
   - [[Org Agenda]]
   - [[Org caldav]]
+  - [[org-pomodoro]]
   - [[Babel]]
   - [[org-present]]
 - [[Terminal]]
@@ -100,6 +101,11 @@ Org from source (for the new LaTeX preview system), backups and some helpful pac
         kept-new-versions      20 ; how many of the newest versions to keep
         kept-old-versions      5) ; and how many of the old
   (setq create-lockfiles nil)
+
+  ;; Auto-save files (#file#) out of synced dirs, into ~/.cache/emacs/auto-save/
+  (let ((dir (expand-file-name "~/.cache/emacs/auto-save/")))
+    (make-directory dir t)
+    (setq auto-save-file-name-transforms `((".*" ,dir t))))
 
   ;; Don't use "-ic": causes a "no job control in this shell" error
   ;; (setq shell-command-switch "-ic")
@@ -933,6 +939,29 @@ used for =ESC ESC ESC= and =C-c=.
           org-caldav-sync-direction 'cal->org
           org-caldav-files nil
           org-caldav-inbox "~/sync/org/calendar.org"))
+#+end_src
+
+** org-pomodoro
+Pomodoros on top of org clocking: starting one clocks in on the heading at
+point (org file or agenda), the time lands in the normal =LOGBOOK=.
+#+begin_src emacs-lisp
+  (use-package org-pomodoro
+    :commands org-pomodoro
+    :init
+    (gawmk/leader-key
+      "op" '(org-pomodoro :which-key "start/stop a pomodoro on heading"))
+    :config
+    (setq org-pomodoro-length 25
+          org-pomodoro-short-break-length 5
+          org-pomodoro-long-break-length 20
+          org-pomodoro-manual-break t        ; break starts only when you confirm
+          org-pomodoro-keep-killed-pomodoro-time t
+          org-pomodoro-audio-player "paplay"))
+
+  ;; org-pomodoro notifies through `alert': send them to the desktop
+  (use-package alert
+    :config
+    (setq alert-default-style 'libnotify))
 #+end_src
 
 ** Babel
