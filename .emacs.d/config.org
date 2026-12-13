@@ -956,7 +956,12 @@ point (org file or agenda), the time lands in the normal =LOGBOOK=.
           org-pomodoro-long-break-length 20
           org-pomodoro-manual-break t        ; break starts only when you confirm
           org-pomodoro-keep-killed-pomodoro-time t
-          org-pomodoro-audio-player "paplay"))
+          org-pomodoro-audio-player "paplay")
+
+    (setq org-pomodoro-format "Pomodoro~"
+          org-pomodoro-short-break-format "Short Break~"
+          org-pomodoro-long-break-format "Long Break~"
+          org-pomodoro-overtime-format "Overtime~"))
 
   (defun gawmk/ntfy-url ()
     (let ((topic (getenv "NTFY_TOPIC")))
