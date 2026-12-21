@@ -741,7 +741,7 @@ used for =ESC ESC ESC= and =C-c=.
 
   (setq org-capture-templates
         `(("t" "Task" entry (file+headline "~/sync/org/inbox.org" "Tasks")
-           ,(concat "* TODO [#B] %?\n"
+           ,(concat "* TODO %?\n"
                     "/Entered on/ %U"))
 
           ("n" "Note" entry (file+headline "~/sync/org/inbox.org" "Notes")
@@ -968,6 +968,7 @@ point (org file or agenda), the time lands in the normal =LOGBOOK=.
       (unless topic (user-error "NTFY_TOPIC is not set"))
       (concat "https://ntfy.sh/" topic)))
 
+
   (defun gawmk/ntfy-send (title message)
     "Send MESSAGE with TITLE to `gawmk/ntfy-url' with an async curl process."
     (make-process
@@ -978,13 +979,19 @@ point (org file or agenda), the time lands in the normal =LOGBOOK=.
                     "-H" (concat "Title: " title)
                     "-H" "Tags: tomato"
                     "-d" message
-                    gawmk/ntfy-url)))
+                    (gawmk/ntfy-url))))
 
+  (add-hook 'org-pomodoro-started-hook
+            (lambda () (gawmk/ntfy-send "Pomodoro" "Pomodoro started. focus-start ")))
+
+  (add-hook 'org-pomodoro-killed-hook
+            (lambda () (gawmk/ntfy-send "Pomodoro" "Pomodoro killed. focus-end ")))
+  
   (add-hook 'org-pomodoro-finished-hook
-            (lambda () (gawmk/ntfy-send "Pomodoro" "Pomodoro finished. Take a break.")))
+            (lambda () (gawmk/ntfy-send "Pomodoro" "Pomodoro finished. Take a break. focus-end ")))
 
   (add-hook 'org-pomodoro-break-finished-hook
-            (lambda () (gawmk/ntfy-send "Pomodoro" "Break finished. Start work.")))
+            (lambda () (gawmk/ntfy-send "Pomodoro" "Break finished. back to work!")))
 
   ;; Only if you set org-pomodoro-manual-break to t:
   (add-hook 'org-pomodoro-overtime-hook
