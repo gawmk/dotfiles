@@ -179,6 +179,9 @@ Disabling startup clutter, line numbers etc.
   (set-face-attribute 'variable-pitch nil :font "IosevkaComfyDuo NerdFont" :height 1.0 :weight 'semibold)
   (set-face-attribute 'fixed-pitch nil :font "IosevkaComfy Nerd Font" :height 1.0 :weight 'semibold)
 
+  ;; emojis
+  (set-fontset-font t 'emoji "Noto Color Emoji" nil 'prepend)
+
   ;; Transparency
   (set-frame-parameter (selected-frame) 'alpha-background 85)
   (add-to-list 'default-frame-alist '(alpha-background . 85))
@@ -933,12 +936,51 @@ used for =ESC ESC ESC= and =C-c=.
     :after org
     :config
     (setq org-caldav-url "http://192.168.1.69:5232/miki"
-          org-caldav-calendar-id "6cdce643-20cd-4e68-3093-c8f5dd2306a4"
-          org-caldav-days-in-past 90
-          org-icalendar-timezone "Europe/Warsaw"
-          org-caldav-sync-direction 'cal->org
+          org-caldav-calendars
+          '((:calendar-id "6cdce643-20cd-4e68-3093-c8f5dd2306a4"
+                          :inbox "~/sync/org/cal/miki-private.org")
+            (:calendar-id "4fa39c9a-896c-1c5c-570b-89221be6d76f"
+                          :inbox "~/sync/org/cal/miki-life.org")
+            (:url "http://192.168.1.69:5232/misia"
+                  :calendar-id "1807d9d7-9426-fab9-df40-2ad794aebefd"
+                  :inbox "~/sync/org/cal/mnms.org")
+            (:url "http://192.168.1.69:5232/misia"
+                  :calendar-id "3E66932B-5399-4374-B99E-1AC08ADBECD8"
+                  :inbox "~/sync/org/cal/misia-life.org"))
           org-caldav-files nil
-          org-caldav-inbox "~/sync/org/calendar.org"))
+          org-caldav-sync-direction 'cal->org
+          org-caldav-sync-changes-to-org 'all
+          org-caldav-days-in-past 90
+          org-icalendar-timezone "Europe/Warsaw")
+    (add-to-list 'org-agenda-files "~/sync/org/cal/miki-private.org" t)
+    (add-to-list 'org-agenda-files "~/sync/org/cal/miki-life.org" t))
+
+  (use-package calfw
+    :ensure t
+    :init
+    (setq calendar-week-start-day 1))
+
+  (use-package calfw-org
+    :ensure t
+    :after org
+    :config
+    (defun gawmk/calendar ()
+      "Show the CalDAV calendars in calfw."
+      (interactive)
+      (calfw-open-calendar-buffer
+       :contents-sources
+       (mapcar (lambda (c)
+                 (calfw-org-create-source
+                  (list (expand-file-name (concat (car c) ".org") "~/sync/org/cal/"))
+                  (car c) (cdr c)))
+               '(("miki-private" . "SteelBlue")
+                 ("miki-life"    . "SeaGreen")
+                 ("misia-life"   . "IndianRed")
+                 ("mnms"         . "DarkOrange")))
+       :view 'week
+       :custom-map calfw-org-schedule-map
+       :sorter 'calfw-org--schedule-sorter)))
+
 #+end_src
 
 ** org-pomodoro
@@ -956,6 +998,7 @@ point (org file or agenda), the time lands in the normal =LOGBOOK=.
           org-pomodoro-long-break-length 20
           org-pomodoro-manual-break t        ; break starts only when you confirm
           org-pomodoro-keep-killed-pomodoro-time t
+          org-pomodoro-play-sounds nil
           org-pomodoro-audio-player "paplay")
 
     (setq org-pomodoro-format "Pomodoro~"
@@ -986,7 +1029,7 @@ point (org file or agenda), the time lands in the normal =LOGBOOK=.
 
   (add-hook 'org-pomodoro-killed-hook
             (lambda () (gawmk/ntfy-send "Pomodoro" "Pomodoro killed. focus-end ")))
-  
+
   (add-hook 'org-pomodoro-finished-hook
             (lambda () (gawmk/ntfy-send "Pomodoro" "Pomodoro finished. Take a break. focus-end ")))
 
