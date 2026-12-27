@@ -973,13 +973,87 @@ used for =ESC ESC ESC= and =C-c=.
                  (calfw-org-create-source
                   (list (expand-file-name (concat (car c) ".org") "~/sync/org/cal/"))
                   (car c) (cdr c)))
-               '(("miki-private" . "SteelBlue")
-                 ("miki-life"    . "SeaGreen")
-                 ("misia-life"   . "IndianRed")
-                 ("mnms"         . "DarkOrange")))
-       :view 'week
-       :custom-map calfw-org-schedule-map
-       :sorter 'calfw-org--schedule-sorter)))
+               '(("miki-life" . "#c8b560")   ; khaki, light and yellowish
+                 ("miki-private"    . "#a9653b")   ; brown, dark and reddish
+                 ("misia-life"   . "#f2a0b5")   ; pink, light
+                 ("mnms"         . "#c2379a")))  ; magenta, dark and saturated
+               :view 'month
+               :custom-map calfw-org-schedule-map
+               :sorter 'calfw-org--schedule-sorter)
+       (calfw-refresh-calendar-buffer)))
+
+    (with-eval-after-load 'evil
+      (evil-set-initial-state 'calfw-calendar-mode 'emacs))
+
+    (with-eval-after-load 'calfw
+      (define-key calfw-calendar-mode-map "j" #'calfw-navi-next-week-command)
+      (define-key calfw-calendar-mode-map "k" #'calfw-navi-previous-week-command))
+
+    (defun my/calfw-align-cell (string)
+      "Align the right edge of a calfw cell and fill its background."
+      (let ((len (length string)))
+        (when (> len 0)
+          (let ((face (get-text-property 0 'face string))
+                (end (+ (current-column) 1 (string-width string)))
+                (pad (string-match " +\\'" string)))
+            ;; Fill the background to the edge of the cell
+            (when (and pad (> pad 0) face)
+              (put-text-property pad len 'face face string)
+              (put-text-property pad len 'font-lock-face face string))
+            ;; Correct the pixel offset that emoji cause
+            (unless (or pad (not (eq (aref string (1- len))
+                                     calfw-fchar-period-line)))
+              (setq pad (1- len)))
+            (when pad
+              (put-text-property pad len 'display `(space :align-to ,end) string)))))
+      string)
+
+    (with-eval-after-load 'calfw
+      (advice-add 'calfw--render-separator :filter-return #'my/calfw-align-cell))
+    (defvar truncate-string-ellipsis)
+
+    (defun my/calfw-truncate (fn string width &rest args)
+      "Shorten STRING to WIDTH with two ASCII dots in the event's face."
+      (if (<= (string-width string) width)
+          (apply fn string width args)
+        (let* ((truncate-string-ellipsis "..")
+               ;; Keep one free column if the text contains emoji
+               (width (if (= (length string) (string-width string))
+                          width
+                        (1- width)))
+               (result (copy-sequence (apply fn string width args)))
+               (len (length result)))
+          (when (> len 2)
+            (add-text-properties (- len 2) len
+                                 (text-properties-at (- len 3) result) result))
+          result)))
+
+    (with-eval-after-load 'calfw
+      (advice-add 'calfw--render-truncate :around #'my/calfw-truncate))
+
+    (defun my/calfw-org-unique-periods (contents)
+      "Keep one period for each Org timestamp in CONTENTS."
+      (let ((periods (assq 'periods contents))
+            (seen nil)
+            (result nil))
+        (when periods
+          ;; Oldest item first, so that the start time is kept
+          (dolist (p (reverse (cdr periods)))
+            (let* ((text (nth 2 p))
+                   (key (list (nth 0 p) (nth 1 p)
+                              (get-text-property 0 'org-marker text))))
+              (unless (and (nth 2 key) (member key seen))
+                (push key seen)
+                (push p result))))
+          (setcdr periods result)))
+      contents)
+
+    (with-eval-after-load 'calfw-org
+      (advice-add 'calfw-org--schedule-period-to-calendar
+                  :filter-return #'my/calfw-org-unique-periods))
+
+    (gawmk/leader-key
+      "cal" '(gawmk/calendar :which-key "display calendar"))
 
 #+end_src
 
